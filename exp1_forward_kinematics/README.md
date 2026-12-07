@@ -1,84 +1,115 @@
-# Exp 1: Forward Kinematics of the xArm5 Robot
+# Experiment 1: DH Parameters and Forward Kinematics of xArm5 Lite
 
-## Aim
+## Objective
 
-To compute the end-effector position of the **UFactory xArm5** (5-DOF) robot from a given set of joint angles using forward kinematics, and to verify the computed result on the real robot.
+Obtain the DH parameters of the xArm5 Lite and find its forward kinematics. Verify the calculated end-effector position on the real robot.
 
-## Overview
+## Theory
 
-| Part | Where | What you do |
-|------|-------|-------------|
-| A | Google Colab | Run the forward kinematics notebook for a set of joint angles and note the computed end-effector position |
-| B | Real xArm5 | Move the robot to the same joint angles and read the actual end-effector position |
-| C | Comparison | Compare computed vs. actual values and calculate the error |
+### DH parameter table
 
----
+| Joint | θ (rad) | d (mm) | α (rad) | a (mm) | Offset (rad) |
+|-------|---------|--------|---------|--------|--------------|
+| 1 | θ1 | 267 | −π/2 | 0 | 0 |
+| 2 | θ2 | 0 | 0 | a2 = 289.48866 | T2_offset = −1.3849 |
+| 3 | θ3 | 0 | 0 | a3 = 351.158796 | T3_offset = 2.7332 |
+| 4 | θ4 | 0 | −π/2 | 76 | T4_offset = −1.3483 |
+| 5 | θ5 | 97 | 0 | 0 | 0 |
 
-## Part A: Forward Kinematics in Google Colab
+**Note:** `Tx_offset` is the offset joint angle from the mathematical zero position to the mechanical zero position of the robot.
 
-**Notebook:** [Open in Colab](https://colab.research.google.com/drive/1UxawQzu2dwd9k-PbHl7IA7Nt4ilQFLzI)
+```
+T2_offset = -atan(284.5/53.5)                    = -1.3849179 rad (-79.35°)
+T3_offset =  atan(284.5/53.5) + atan(342.5/77.5) =  2.7331843 rad (156.60°)
+T4_offset = -atan(342.5/77.5)                    = -1.3482664 rad (-77.25°)
+a2 = sqrt(284.5² + 53.5²) = 289.48866 mm
+a3 = sqrt(77.5² + 342.5²) = 351.158796 mm
+```
 
-1. Open the notebook link above (sign in with your Google account).
-2. Click **File → Save a copy in Drive** so you work on your own copy.
-3. Run all cells from the top (**Runtime → Run all**).
-4. Enter the joint angles J1–J5 (in degrees) given by your instructor.
-5. Note the computed end-effector position **(x, y, z)** in your observation table.
+### Transformation matrix
 
----
+Based on the DH convention, the transformation from joint *i* to joint *i+1* is
 
-## Part B: Verification on the Real xArm5
+```
+A(i) = Rot(z, θi) · Trans(z, di) · Trans(x, ai) · Rot(x, αi)
 
-> ⚠️ **Safety:** Work only under the supervision of the lab instructor. Keep the workspace clear and keep a hand near the **emergency stop** while the robot moves.
+       | cosθi   -sinθi·cosαi    sinθi·sinαi    ai·cosθi |
+     = | sinθi    cosθi·cosαi   -cosθi·sinαi    ai·sinθi |      ... (1)
+       |   0         sinαi          cosαi           di    |
+       |   0           0              0              1    |
+```
 
-### Option 1: Using xArm Studio
+For the 5-DOF robot, the arm matrix is
 
-1. Power on the xArm5 control box and connect to the robot from **xArm Studio** (enter the robot's IP address).
-2. Enable the robot.
-3. In the **Live Control** / joint control panel, set J1–J5 to the same angles used in Part A and move the robot.
-4. Read the TCP position **(X, Y, Z)** shown in xArm Studio and note it in the table.
+```
+       | nx  ox  ax  px |
+0T5 =  | ny  oy  ay  py |  =  A1 · A2 · A3 · A4 · A5
+       | nz  oz  az  pz |
+       | 0   0   0   1  |
+```
 
-### Option 2: Using the xArm Python SDK
+The last column **[px py pz]ᵀ** gives the end-effector position.
+
+**NB:** Add the offset to each joint variable before calculating the arm matrix.
+
+| Joint variable (deg) | Joint variable (rad) | Offset (rad) | Joint variable + offset (rad) |
+|----------------------|----------------------|--------------|-------------------------------|
+| J1 = θ1 | θ1 | 0 | θ1 |
+| J2 = θ2 | θ2 | −1.38 | θ2 − 1.38 |
+| J3 = θ3 | θ3 | 2.73 | θ3 + 2.73 |
+| J4 = θ4 | θ4 | −1.35 | θ4 − 1.35 |
+| J5 = θ5 | θ5 | 0 | θ5 |
+
+## Procedure
+
+**Part A: Calculation (Google Colab)**
+
+1. Find the DH parameters (table above).
+2. Open the Colab notebook: **[Forward Kinematics – xArm5](https://colab.research.google.com/drive/1UxawQzu2dwd9k-PbHl7IA7Nt4ilQFLzI)**. Use **File → Save a copy in Drive**.
+3. Enter the DH values and joint angles J1–J5, and calculate each transformation matrix A1–A5.
+4. Calculate the arm matrix 0T5 = A1·A2·A3·A4·A5.
+5. Note the end-effector position [px py pz] from the result.
+
+The same calculation is also given as a Python script, [`fk.py`](fk.py):
 
 ```bash
-pip3 install xarm-python-sdk
+python3 fk.py
 ```
 
-```python
-from xarm.wrapper import XArmAPI
+**Part B: Verification on the real robot**
 
-arm = XArmAPI('192.168.1.xxx')   # replace with your robot's IP address
-arm.motion_enable(enable=True)
-arm.set_mode(0)
-arm.set_state(0)
+6. Turn on the xArm and open **xArm Studio**.
+7. Adjust the sliders to set the joint angles J1–J5 as in the calculation table.
+8. Run the robot.
+9. Observe the end-effector position (X, Y, Z) of the real robot shown in xArm Studio.
+10. Compare the calculated value with the value observed on the real robot.
 
-# Same joint angles as in Part A (degrees)
-angles = [0, -30, -30, 60, 0]
-arm.set_servo_angle(angle=angles, speed=20, wait=True)
+> ⚠️ Work only under the supervision of the lab instructor. Keep the workspace clear and a hand near the emergency stop.
 
-code, pos = arm.get_position()   # [x, y, z, roll, pitch, yaw] in mm and degrees
-print('Actual position (mm):', pos[:3])
+**Check:** with all joints at 0°, the calculation gives **x = 207, y = 0, z = 112 mm**, which is the xArm5 home position.
 
-arm.disconnect()
-```
+## Calculation
 
-> The real robot reports position in **millimetres**. If your notebook gives metres, multiply by 1000 before comparing.
+| Joint variable (deg) | Joint variable (rad) | Offset (rad) | Joint variable + offset (rad) |
+|----------------------|----------------------|--------------|-------------------------------|
+| J1 = | | 0 | |
+| J2 = | | −1.38 | |
+| J3 = | | 2.73 | |
+| J4 = | | −1.35 | |
+| J5 = | | 0 | |
 
----
+A1 = &nbsp;&nbsp;&nbsp; A2 = &nbsp;&nbsp;&nbsp; A3 = &nbsp;&nbsp;&nbsp; A4 = &nbsp;&nbsp;&nbsp; A5 =
 
-## Part C: Observation Table
+0T5 =
 
-| Trial | J1 | J2 | J3 | J4 | J5 | Computed x, y, z (Colab) | Actual X, Y, Z (robot) | Error |
-|-------|----|----|----|----|----|--------------------------|------------------------|-------|
-| 1 | | | | | | | | |
-| 2 | | | | | | | | |
-| 3 | | | | | | | | |
+## Observation
 
-Error for each trial:
-
-```
-error = sqrt((X - x)^2 + (Y - y)^2 + (Z - z)^2)
-```
+| Trial | J1 | J2 | J3 | J4 | J5 | Calculated (px, py, pz) mm | Observed (X, Y, Z) mm |
+|-------|----|----|----|----|----|----------------------------|-----------------------|
+| 1 | | | | | | | |
+| 2 | | | | | | | |
+| 3 | | | | | | | |
 
 ## Result
 
-The forward kinematics of the xArm5 robot was computed in Google Colab and verified on the real robot. The computed and actual end-effector positions were compared and the error was found to be ______ mm.
+The DH parameters of the xArm5 Lite were obtained and the forward kinematics was calculated. The calculated end-effector position was compared with the position observed on the real robot.
