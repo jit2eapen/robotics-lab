@@ -1,123 +1,89 @@
-# Experiment 2: Inverse Kinematics of xArm5 using ROS 2 (MoveIt)
+# Experiment 2: Inverse Kinematics
 
-## Objective
+*Lab record: Exercise No. 2*
 
-1. Move the end effector of the xArm5 to a desired position and orientation, and obtain the joint angles using inverse kinematics.
-2. Track the end-effector coordinates relative to the robot base in real time using the ROS 2 TF tree.
+## Aim
+
+To determine the inverse kinematics of the xArm5 Lite robot.
 
 ## Theory
 
-### Inverse kinematics
+Inverse kinematics (IK) determines the joint variables (θ, d) needed for a robot's end effector to reach a desired position and orientation.
 
-Forward kinematics (Experiment 1) finds the end-effector pose from known joint angles:
+- **Forward kinematics** maps joint space to Cartesian space. This mapping is one-to-one: each set of joint variables gives a unique Cartesian pose.
+- **Inverse kinematics** is the reverse mapping, from Cartesian space to joint space. It is needed because tasks are usually described in Cartesian space (e.g. a straight-line path), while the robot is controlled through its joint variables.
+- The IK mapping is usually **one-to-many**: several joint configurations can reach the same pose, and one valid configuration has to be chosen. At **singularities** there may be infinitely many solutions.
+- Not every mathematical solution is physically possible, because of the robot's **joint limits**.
+- For some manipulators a closed-form solution does not exist. Robots with a 3-DOF wrist with intersecting axes can split IK into wrist position (3 joints) and wrist orientation (3 joints), which gives a closed-form solution.
+- When no closed-form solution is available, **numerical methods** are used. MoveIt, used in this experiment, solves IK numerically.
+- A robot is **redundant** if it has more DOF than the task needs (e.g. a 7-DOF arm in 6-DOF space). Redundancy helps in avoiding obstacles.
+- IK can be solved by geometric, trigonometric or algebraic methods. Once one joint variable is found, the manipulator can be treated as a system with one less DOF, and the process is repeated until all joint variables are found.
 
-```
-(θ1, θ2, θ3, θ4, θ5)  →  0T5  →  (x, y, z, orientation)
-```
-
-Inverse kinematics (IK) does the reverse. It finds the joint angles needed to reach a desired end-effector pose:
-
-```
-(x, y, z, orientation)  →  (θ1, θ2, θ3, θ4, θ5)
-```
-
-IK is harder than FK because:
-- the equations are non-linear (sine and cosine of joint angles),
-- a pose may have **more than one solution** (e.g. elbow-up / elbow-down),
-- a pose may have **no solution** if it is outside the robot's workspace.
-
-For the 5-DOF xArm5, the end effector cannot take every arbitrary orientation, because a full position + orientation needs 6 DOF.
-
-### MoveIt and TF
-
-- **MoveIt** solves IK numerically (KDL solver) when the interactive marker in RViz is dragged to a new pose, and plans a path to reach it.
-- **TF (Transform) tree** keeps the transform between every robot frame. The script `tf_listener.py` reads the transform from `link_base` to `link5` every 0.1 s and prints the end-effector position (x, y, z in metres), and optionally the orientation as a quaternion (rx, ry, rz, rw).
+In this experiment, the xArm5 is moved in MoveIt by dragging its end effector to a target pose. MoveIt computes the joint values by IK, and the ROS 2 TF listener prints the resulting end-effector position.
 
 ## Procedure
 
-### 1. Prerequisites
+1. Prepare the workspace. The ROS 2 packages for the xArm5 robot and its MoveIt configuration must already be installed in `~/dev_ws`.
+2. Open a new terminal and source the ROS 2 environment and the workspace:
 
-The `xarm_ros2` packages must be installed in the workspace:
+   ```bash
+   source /opt/ros/humble/setup.bash
+   cd ~/dev_ws
+   source install/setup.bash
+   ```
 
-- Workspace path: `~/dev_ws`
-- Robot model: xArm5
+3. Launch the xArm5 simulation using the MoveIt fake execution setup. This opens RViz and provides the TF data.
 
-### 2. Setup and sourcing
+   ```bash
+   ros2 launch xarm_moveit_config xarm5_moveit_fake.launch.py add_gripper:=true
+   ```
 
-Source every new terminal opened during this lab:
+4. Open a second terminal, source the environment again (step 2), and open the Python file for the TF listener ([`tf_listener.py`](tf_listener.py)).
+5. Run the TF listener script to view the live Cartesian position of the end effector:
 
-```bash
-source /opt/ros/humble/setup.bash
-cd ~/dev_ws
-source install/setup.bash
-```
+   ```bash
+   python3 tf_listener.py
+   ```
 
-### 3. Launch the simulation (Terminal 1)
+   Output at the home position:
 
-Start the fake MoveIt execution environment. This provides the TF data and RViz.
+   ```
+   [INFO] x = 0.207, y = 0.000, z = 0.112
+   ```
 
-```bash
-ros2 launch xarm_moveit_config xarm5_moveit_fake.launch.py add_gripper:=true
-```
+   To also see the orientation (quaternion):
 
-### 4. Run the TF listener (Terminal 2)
+   ```bash
+   python3 tf_listener.py --ros-args -p show_rotation:=true
+   ```
 
-In a second sourced terminal, go to this folder and run:
+6. Switch to the RViz window and find the **interactive marker** (ball with arrows) at the robot's end effector.
+7. Move the robot by dragging the arrows of the marker, then click **Plan & Execute** in the MotionPlanning panel. Note the joint values for the current position and observe how the values in the TF listener terminal update.
 
-```bash
-python3 tf_listener.py
-```
-
-Output (home position):
-
-```
-[INFO] x = 0.207, y = 0.000, z = 0.112
-```
-
-To also show the orientation (quaternion):
-
-```bash
-python3 tf_listener.py --ros-args -p show_rotation:=true
-```
-
-```
-[INFO] x = 0.207, y = 0.000, z = 0.112 | rx = 1.000, ry = 0.000, rz = 0.000, rw = 0.000
-```
-
-### 5. Move the robot (inverse kinematics)
-
-1. In RViz, find the **interactive marker** (ball with arrows) at the tip of the robot.
-2. **Change position:** drag the red, green and blue arrows. MoveIt solves IK for the new target.
-3. **Change orientation:** drag the rings around the marker (run the listener with `show_rotation:=true` to see this).
-4. In the **MotionPlanning** panel, click **Plan & Execute**.
-5. Note the end-effector position from Terminal 2.
-6. Note the joint angles found by IK, in a third sourced terminal:
+   The joint values can be read in a third sourced terminal (in radians; multiply by 180/π for degrees):
 
    ```bash
    ros2 topic echo /joint_states --once
    ```
 
-   The positions are in radians. Multiply by 180/π for degrees.
-
-7. **Cross-check with Experiment 1:** enter these joint angles in `../exp1_forward_kinematics/fk.py`. It should give the same position (fk.py gives mm, the listener gives m).
-
-### Troubleshooting
-
-- **No output:** click **Plan & Execute** in RViz, or keep dragging the interactive marker.
-- **Permission denied:** run `chmod +x tf_listener.py`.
+**Troubleshooting**
+- No output: click **Plan & Execute** in RViz, or keep dragging the interactive marker.
+- Permission denied: run `chmod +x tf_listener.py`.
 
 ## Code
 
-[`tf_listener.py`](tf_listener.py): ROS 2 node that listens to the TF tree and prints the `link5` position relative to `link_base`.
+[`tf_listener.py`](tf_listener.py): ROS 2 node that listens to the TF tree and prints the position of `link5` relative to `link_base`, every 0.1 s.
 
 ## Observation
 
-| Trial | Target (marker) position | Joint angles from IK, J1–J5 (deg) | Position from tf_listener (x, y, z) m | Position from fk.py (x, y, z) mm |
-|-------|--------------------------|-----------------------------------|---------------------------------------|----------------------------------|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
+Take a screenshot of the execution in MoveIt.
+
+| Joint variables J1–J5 (deg) | End-effector position: MoveIt configuration value | End-effector position: real value |
+|-----------------------------|---------------------------------------------------|-----------------------------------|
+| | | |
+| | | |
+| | | |
 
 ## Result
 
-The xArm5 end effector was moved to the desired poses. MoveIt obtained the joint angles using inverse kinematics, and the end-effector coordinates were tracked using the ROS 2 TF tree.
+The inverse kinematics of the xArm5 Lite was determined using MoveIt. For each target end-effector position, the joint variables were obtained, and the end-effector position was verified using the TF listener.

@@ -1,44 +1,60 @@
 # Experiment 4: Object Detection using YOLO
 
-## Objective
+*Lab record: Exercise No. 8*
 
-Detect and identify objects in an image using the YOLOv3 deep learning model with OpenCV and Python.
+## Aim
+
+To implement object detection using the YOLO algorithm with Python and OpenCV, and to identify multiple objects in an image.
 
 ## Theory
 
-### Object detection
+**Object detection** is a computer vision technique used to identify and locate objects within an image or video.
 
-Object detection finds **what** objects are in an image (class label) and **where** they are (bounding box).
+**YOLO (You Only Look Once)** is a deep learning model that performs detection in a **single forward pass** of a neural network, which makes it fast enough for real-time use. Unlike region-based methods, YOLO divides the image into a grid and directly predicts bounding boxes along with class probabilities, which reduces computation time.
 
-### YOLO (You Only Look Once)
+YOLO uses pre-trained models such as **YOLOv3**, trained on large datasets like **COCO** (80 classes), so it can detect many object classes such as persons, vehicles and everyday objects. In this experiment OpenCV and NumPy are used to build the detection pipeline:
 
-YOLO is a real-time object detection algorithm. It looks at the whole image **only once**, in a single pass through a convolutional neural network (CNN), so it is fast enough for robot vision.
-
-1. The input image is resized to **416 × 416** and scaled to the range 0–1 (`1/255 = 0.00392`).
-2. The network divides the image into a grid. Each grid cell predicts bounding boxes, each with:
-   - box centre (x, y), width and height,
-   - a confidence score,
-   - class probabilities for the 80 **COCO** classes (person, car, bottle, cup, etc.).
-3. Boxes with confidence below a threshold (**0.5**) are discarded.
-4. **Non-Max Suppression (NMS)** removes overlapping boxes for the same object and keeps the one with the highest confidence (NMS threshold **0.4**).
-
-### Files used
+1. The input image is resized to **416 × 416** and scaled to 0–1 (`1/255 = 0.00392`).
+2. The image is passed through the network, which outputs candidate boxes with confidence scores and class probabilities.
+3. Boxes with confidence below **0.5** are discarded.
+4. **Non-Max Suppression (NMS)** removes overlapping boxes for the same object (threshold **0.4**).
+5. The remaining boxes are drawn on the image with their labels and confidence scores.
 
 | File | Contents |
 |------|----------|
 | `yolov3.weights` | Trained network weights |
-| `yolov3.cfg` | Network architecture |
+| `yolov3.cfg` | Network configuration |
 | `coco.names` | Names of the 80 COCO classes |
 
 ## Procedure
 
-1. Install the dependencies:
+1. Open a terminal and update Ubuntu:
+
+   ```bash
+   sudo apt update && sudo apt upgrade
+   ```
+
+2. Install Python 3 and pip if not already installed, and verify the installation:
+
+   ```bash
+   sudo apt install python3 python3-pip
+   python3 --version
+   pip3 --version
+   ```
+
+3. Install the required libraries:
 
    ```bash
    pip3 install opencv-python numpy
    ```
 
-2. Download the YOLOv3 files into this folder:
+4. Create a project directory and go into it:
+
+   ```bash
+   mkdir ~/yolo_detection && cd ~/yolo_detection
+   ```
+
+5. Download the YOLOv3 model files (weights, configuration file and COCO class names):
 
    ```bash
    wget https://pjreddie.com/media/files/yolov3.weights
@@ -46,28 +62,33 @@ YOLO is a real-time object detection algorithm. It looks at the whole image **on
    wget https://raw.githubusercontent.com/pjreddie/darknet/master/data/coco.names
    ```
 
-3. Put a test image in this folder and name it `image.jpg`.
-4. Run the program:
+6. Verify that all the required files are in the project folder:
 
    ```bash
-   python3 code.py
+   ls
    ```
 
-5. A window shows the image with a green bounding box, label and confidence for each detected object. Press any key to close it.
-6. Repeat with different images and note the results.
+7. Copy a test image into the project directory and name it `image.jpg`.
+8. Create the Python script file `yolo.py` and write the YOLO detection code ([`yolo.py`](yolo.py) in this folder).
+9. Run the script. It displays the output image with the detected objects. Press any key to close the window.
+
+   ```bash
+   python3 yolo.py
+   ```
 
 ## Code
 
-[`code.py`](code.py): loads YOLOv3, runs detection on `image.jpg`, applies non-max suppression, and draws the boxes and labels.
+[`yolo.py`](yolo.py): Python script for object detection. It loads YOLOv3, runs detection on `image.jpg`, applies non-max suppression, and draws the bounding boxes, labels and confidence scores.
 
-## Observation
+## Output
 
-| Image | Objects present | Objects detected (label) | Confidence | Missed / wrong detections |
-|-------|-----------------|--------------------------|------------|---------------------------|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
+Attach the output image with the detected objects.
+
+| Image | Objects present | Objects detected (label) | Confidence |
+|-------|-----------------|--------------------------|------------|
+| 1 | | | |
+| 2 | | | |
 
 ## Result
 
-Objects in the images were detected using YOLOv3, and their class labels, confidence scores and bounding boxes were displayed.
+Object detection was implemented using the YOLOv3 algorithm with Python and OpenCV, and multiple objects in the image were identified with their labels and confidence scores.
